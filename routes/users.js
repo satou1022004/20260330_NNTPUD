@@ -33,8 +33,6 @@ router.get("/:id", checkLogin, checkRole("ADMIN", "MODERATOR"), async function (
 });
 
 router.post("/", userPostValidation, validateResult, async function (req, res, next) {
-  let session = await mongoose.startSession();
-  let transaction = session.startTransaction()
   try {
     let newItem = await userController.CreateAnUser(
       req.body.username,
@@ -43,17 +41,13 @@ router.post("/", userPostValidation, validateResult, async function (req, res, n
       req.body.role,
       "", "",
       false,
-      session
+      null
     )
     let newCart = new cartModel({ user: newItem._id })
-    newCart = await newCart.save({ session })
+    newCart = await newCart.save()
     await newCart.populate('user')
-    session.commitTransaction()
-    session.endSession()
     res.send(newCart)
   } catch (err) {
-    session.abortTransaction();
-    session.endSession()
     res.status(400).send({ message: err.message });
   }
 });
